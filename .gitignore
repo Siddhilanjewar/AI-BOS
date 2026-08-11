@@ -1,0 +1,34 @@
+# Python
+backend/venv/
+backend/__pycache__/
+**/__pycache__/
+*.pyc
+backend/.env
+backend/chroma_data/
+backend/storage/
+backend/*.db
+backend/tests/_test.db
+backend/tests/_test_chroma_data/
+backend/.pytest_cache/
+**/.pytest_cache/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/.env.local
+
+# Env
+.env
+*.env
+!*.env.example
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+mysql_data/
+
+# Local tool state
+.claude/
