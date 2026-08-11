@@ -14,11 +14,14 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRE_MINUTES: int = 480
 
-    LLM_PROVIDER: str = "anthropic"  # anthropic | openai | ollama
+    LLM_PROVIDER: str = "anthropic"  # anthropic | openai | nvidia | ollama
     ANTHROPIC_API_KEY: str = ""
     LLM_MODEL: str = "claude-sonnet-5"
     OPENAI_API_KEY: str = ""
     OPENAI_MODEL: str = "gpt-4o-mini"
+    NVIDIA_API_KEY: str = ""
+    NVIDIA_MODEL: str = "nvidia/llama-3.1-nemotron-70b-instruct"
+    NVIDIA_BASE_URL: str = "https://integrate.api.nvidia.com/v1"
     OLLAMA_BASE_URL: str = "http://localhost:11434"
     OLLAMA_MODEL: str = "llama3.1"
 

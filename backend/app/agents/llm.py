@@ -58,15 +58,15 @@ class AnthropicLLMClient(LLMClient):
             raise RuntimeError(f"LLM did not return structured output: {content[:500]}") from exc
 
 
-class OpenAILLMClient(LLMClient):
-    def __init__(self, model: str | None = None, api_key: str | None = None):
+class _OpenAICompatibleLLMClient(LLMClient):
+    """Base for any OpenAI-Chat-Completions-compatible endpoint (OpenAI
+    itself, or third parties like NVIDIA's NIM API that expose the same
+    tool-calling wire format)."""
+
+    def __init__(self, model: str, api_key: str, base_url: str | None = None):
         from langchain_openai import ChatOpenAI
 
-        self._chat = ChatOpenAI(
-            model=model or settings.OPENAI_MODEL,
-            api_key=api_key or settings.OPENAI_API_KEY,
-            temperature=0,
-        )
+        self._chat = ChatOpenAI(model=model, api_key=api_key, base_url=base_url, temperature=0)
 
     def structured(self, system: str, user: str, json_schema: dict[str, Any]) -> dict[str, Any]:
         tool = {
@@ -93,6 +93,23 @@ class OpenAILLMClient(LLMClient):
             return json.loads(content)
         except json.JSONDecodeError as exc:
             raise RuntimeError(f"LLM did not return structured output: {content[:500]}") from exc
+
+
+class OpenAILLMClient(_OpenAICompatibleLLMClient):
+    def __init__(self, model: str | None = None, api_key: str | None = None):
+        super().__init__(model=model or settings.OPENAI_MODEL, api_key=api_key or settings.OPENAI_API_KEY)
+
+
+class NvidiaLLMClient(_OpenAICompatibleLLMClient):
+    """NVIDIA's hosted NIM API (build.nvidia.com) -- OpenAI-compatible, used
+    here to run Nemotron models without needing local GPU/Ollama setup."""
+
+    def __init__(self, model: str | None = None, api_key: str | None = None, base_url: str | None = None):
+        super().__init__(
+            model=model or settings.NVIDIA_MODEL,
+            api_key=api_key or settings.NVIDIA_API_KEY,
+            base_url=base_url or settings.NVIDIA_BASE_URL,
+        )
 
 
 class OllamaLLMClient(LLMClient):
@@ -187,6 +204,8 @@ def get_llm_client() -> LLMClient:
         _client = AnthropicLLMClient()
     elif settings.LLM_PROVIDER == "openai" and settings.OPENAI_API_KEY:
         _client = OpenAILLMClient()
+    elif settings.LLM_PROVIDER == "nvidia" and settings.NVIDIA_API_KEY:
+        _client = NvidiaLLMClient()
     elif settings.LLM_PROVIDER == "ollama":
         _client = OllamaLLMClient()
     else:
