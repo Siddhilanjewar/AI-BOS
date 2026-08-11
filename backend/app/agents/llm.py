@@ -58,6 +58,43 @@ class AnthropicLLMClient(LLMClient):
             raise RuntimeError(f"LLM did not return structured output: {content[:500]}") from exc
 
 
+class OpenAILLMClient(LLMClient):
+    def __init__(self, model: str | None = None, api_key: str | None = None):
+        from langchain_openai import ChatOpenAI
+
+        self._chat = ChatOpenAI(
+            model=model or settings.OPENAI_MODEL,
+            api_key=api_key or settings.OPENAI_API_KEY,
+            temperature=0,
+        )
+
+    def structured(self, system: str, user: str, json_schema: dict[str, Any]) -> dict[str, Any]:
+        tool = {
+            "type": "function",
+            "function": {
+                "name": "emit_result",
+                "description": "Emit the structured result for this task.",
+                "parameters": json_schema,
+            },
+        }
+        model_with_tool = self._chat.bind_tools(
+            [tool], tool_choice={"type": "function", "function": {"name": "emit_result"}}
+        )
+        response = model_with_tool.invoke([
+            ("system", system),
+            ("human", user),
+        ])
+        for call in getattr(response, "tool_calls", []) or []:
+            if call.get("name") == "emit_result":
+                return call.get("args", {})
+        # Fallback: try to parse raw content as JSON if the model didn't use the tool.
+        content = response.content if isinstance(response.content, str) else str(response.content)
+        try:
+            return json.loads(content)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError(f"LLM did not return structured output: {content[:500]}") from exc
+
+
 class MockLLMClient(LLMClient):
     """Used by unit tests and local dev without an API key. Either returns a
     fixed canned response, delegates to a responder(system, user, schema)
@@ -102,6 +139,8 @@ def get_llm_client() -> LLMClient:
         return _client
     if settings.LLM_PROVIDER == "anthropic" and settings.ANTHROPIC_API_KEY:
         _client = AnthropicLLMClient()
+    elif settings.LLM_PROVIDER == "openai" and settings.OPENAI_API_KEY:
+        _client = OpenAILLMClient()
     else:
         _client = MockLLMClient()
     return _client

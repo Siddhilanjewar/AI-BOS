@@ -74,7 +74,7 @@ computed, and phrasing (never determining) a validation verdict.
 | Backend | Python 3.11 + FastAPI + SQLAlchemy 2 + Alembic |
 | Database | MySQL 8 |
 | Agent orchestration | LangGraph (`StateGraph`) |
-| LLM | Anthropic Claude (configurable provider, swappable client in `app/agents/llm.py`) |
+| LLM | Anthropic Claude or OpenAI (configurable via `LLM_PROVIDER`, swappable client in `app/agents/llm.py`) |
 | Embeddings | `sentence-transformers/all-MiniLM-L6-v2` (local, no API key) |
 | Vector store | ChromaDB (persisted) |
 | RAG | LangChain text splitters + a small custom retriever layer |
@@ -84,13 +84,14 @@ computed, and phrasing (never determining) a validation verdict.
 
 ## Quick Start (Docker)
 
-1. Copy the backend env file and add your Anthropic API key (optional — the system runs without
-   one using a schema-shaped mock LLM client so you can see the full dataflow immediately; add a
-   real key to get real reasoning/explanations):
+1. Copy the backend env file and add an API key for either Anthropic or OpenAI (optional — the
+   system runs without one using a schema-shaped mock LLM client so you can see the full dataflow
+   immediately; add a real key to get real reasoning/explanations):
 
    ```bash
    cp backend/.env.example backend/.env
-   # edit backend/.env and set ANTHROPIC_API_KEY=sk-ant-...
+   # For Anthropic (default): set ANTHROPIC_API_KEY=sk-ant-...
+   # For OpenAI instead: set LLM_PROVIDER=openai and OPENAI_API_KEY=sk-...
    ```
 
 2. Start everything:
