@@ -110,7 +110,12 @@ computed, and phrasing (never determining) a validation verdict.
 4. Go to **Upload Proposal**, upload one of the PDFs from `sample_data/proposals/`, and watch the
    full agent pipeline run on **AI Agent Activity**.
 
-The API is at `http://localhost:8000` (interactive docs at `/docs`).
+The API is at `http://localhost:8010` (interactive docs at `/docs`).
+
+> Ports are mapped as `3000` (frontend), `8010` (backend API), `3307` (MySQL) to avoid clashing
+> with common local services already using `3000`/`8000`/`3306`. Change the left-hand side of the
+> `ports:` mappings in `docker-compose.yml` (and `VITE_API_BASE_URL`) if you need different ports
+> — the containers still talk to each other over the internal Docker network regardless.
 
 ## Local Development (without Docker)
 

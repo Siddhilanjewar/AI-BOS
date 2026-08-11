@@ -18,16 +18,23 @@ async def lifespan(_app: FastAPI):
 
     # Idempotently ensure the employee roster is embedded into the vector
     # store so RAG evidence retrieval works immediately after a fresh seed.
-    from app.rag.vectorstore import get_collection
-    from app.rag.retriever import reindex_all_employees
+    # Never let this crash app startup -- if the embedding model can't load
+    # right now (e.g. a transient network hiccup fetching model weights),
+    # the API should still come up; the pipeline will retry indexing lazily
+    # the first time an agent actually needs it.
+    try:
+        from app.rag.vectorstore import get_collection
+        from app.rag.retriever import reindex_all_employees
 
-    if get_collection("employee_skills").count() == 0:
-        db = SessionLocal()
-        try:
-            count = reindex_all_employees(db)
-            print(f"Indexed {count} employees into the vector store.")
-        finally:
-            db.close()
+        if get_collection("employee_skills").count() == 0:
+            db = SessionLocal()
+            try:
+                count = reindex_all_employees(db)
+                print(f"Indexed {count} employees into the vector store.")
+            finally:
+                db.close()
+    except Exception as exc:  # noqa: BLE001
+        print(f"Warning: startup employee re-indexing failed ({exc}). Will retry lazily on first RAG use.")
 
     yield
 

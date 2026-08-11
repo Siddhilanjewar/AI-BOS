@@ -101,8 +101,20 @@ def seed_sample_proposals() -> None:
     import os
     out_dir = os.path.join(os.path.dirname(__file__), "..", "..", "..", "sample_data", "proposals")
     out_dir = os.path.abspath(out_dir)
-    paths = generate_all(out_dir)
-    print(f"Generated {len(paths)} sample proposal PDFs in {out_dir}")
+
+    expected = ["customer_loyalty_platform_proposal.pdf", "hr_analytics_platform_proposal.pdf"]
+    if os.path.isdir(out_dir) and all(os.path.exists(os.path.join(out_dir, f)) for f in expected):
+        print(f"Sample proposal PDFs already present in {out_dir}, skipping.")
+        return
+
+    try:
+        paths = generate_all(out_dir)
+        print(f"Generated {len(paths)} sample proposal PDFs in {out_dir}")
+    except OSError as exc:
+        # Non-fatal: this only affects the bind-mounted host copy used for
+        # convenience uploads via the UI file picker. The DB seed (employees,
+        # legacy projects, admin user) already succeeded regardless.
+        print(f"Warning: could not write sample proposal PDFs to {out_dir} ({exc}). Skipping.")
 
 
 def run() -> None:

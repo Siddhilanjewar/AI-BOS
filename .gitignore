@@ -5,6 +5,7 @@ backend/__pycache__/
 *.pyc
 backend/.env
 backend/chroma_data/
+backend/chroma_dev_data/
 backend/storage/
 backend/*.db
 backend/tests/_test.db
