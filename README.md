@@ -74,7 +74,7 @@ computed, and phrasing (never determining) a validation verdict.
 | Backend | Python 3.11 + FastAPI + SQLAlchemy 2 + Alembic |
 | Database | MySQL 8 |
 | Agent orchestration | LangGraph (`StateGraph`) |
-| LLM | Anthropic Claude or OpenAI (configurable via `LLM_PROVIDER`, swappable client in `app/agents/llm.py`) |
+| LLM | Anthropic Claude, OpenAI, or local Ollama (free, no API key) -- configurable via `LLM_PROVIDER`, swappable client in `app/agents/llm.py` |
 | Embeddings | `sentence-transformers/all-MiniLM-L6-v2` (local, no API key) |
 | Vector store | ChromaDB (persisted) |
 | RAG | LangChain text splitters + a small custom retriever layer |
@@ -84,14 +84,16 @@ computed, and phrasing (never determining) a validation verdict.
 
 ## Quick Start (Docker)
 
-1. Copy the backend env file and add an API key for either Anthropic or OpenAI (optional — the
-   system runs without one using a schema-shaped mock LLM client so you can see the full dataflow
-   immediately; add a real key to get real reasoning/explanations):
+1. Copy the backend env file and configure an LLM provider (optional — the system runs without
+   one using a schema-shaped mock LLM client so you can see the full dataflow immediately; add a
+   real provider to get real reasoning/explanations):
 
    ```bash
    cp backend/.env.example backend/.env
    # For Anthropic (default): set ANTHROPIC_API_KEY=sk-ant-...
    # For OpenAI instead: set LLM_PROVIDER=openai and OPENAI_API_KEY=sk-...
+   # For local/free Ollama instead: install Ollama (https://ollama.com/download),
+   #   run `ollama pull llama3.1`, then set LLM_PROVIDER=ollama (no API key needed)
    ```
 
 2. Start everything:
