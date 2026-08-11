@@ -20,10 +20,11 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: str = ""
     OPENAI_MODEL: str = "gpt-4o-mini"
     NVIDIA_API_KEY: str = ""
-    NVIDIA_MODEL: str = "nvidia/llama-3.1-nemotron-70b-instruct"
+    NVIDIA_MODEL: str = "nvidia/nvidia-nemotron-nano-9b-v2"
     NVIDIA_BASE_URL: str = "https://integrate.api.nvidia.com/v1"
     OLLAMA_BASE_URL: str = "http://localhost:11434"
     OLLAMA_MODEL: str = "llama3.1"
+    LLM_REQUEST_TIMEOUT_SECONDS: float = 120.0
 
     EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
     CHROMA_PERSIST_DIR: str = "./chroma_data"

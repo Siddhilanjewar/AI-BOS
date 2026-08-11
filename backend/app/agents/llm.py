@@ -34,6 +34,8 @@ class AnthropicLLMClient(LLMClient):
             api_key=api_key or settings.ANTHROPIC_API_KEY,
             temperature=0,
             max_tokens=4096,
+            timeout=settings.LLM_REQUEST_TIMEOUT_SECONDS,
+            max_retries=1,
         )
 
     def structured(self, system: str, user: str, json_schema: dict[str, Any]) -> dict[str, Any]:
@@ -66,7 +68,10 @@ class _OpenAICompatibleLLMClient(LLMClient):
     def __init__(self, model: str, api_key: str, base_url: str | None = None):
         from langchain_openai import ChatOpenAI
 
-        self._chat = ChatOpenAI(model=model, api_key=api_key, base_url=base_url, temperature=0)
+        self._chat = ChatOpenAI(
+            model=model, api_key=api_key, base_url=base_url, temperature=0,
+            timeout=settings.LLM_REQUEST_TIMEOUT_SECONDS, max_retries=1,
+        )
 
     def structured(self, system: str, user: str, json_schema: dict[str, Any]) -> dict[str, Any]:
         tool = {
@@ -124,6 +129,7 @@ class OllamaLLMClient(LLMClient):
             model=model or settings.OLLAMA_MODEL,
             base_url=base_url or settings.OLLAMA_BASE_URL,
             temperature=0,
+            client_kwargs={"timeout": settings.LLM_REQUEST_TIMEOUT_SECONDS},
         )
 
     def structured(self, system: str, user: str, json_schema: dict[str, Any]) -> dict[str, Any]:
