@@ -120,7 +120,7 @@ def run(state: PipelineState) -> PipelineState:
         }
 
         project = db.get(Project, project_id)
-        project.status = "COMPLETED"
+        project.status = "RUNNING"  # Validation Agent still runs after this node
         db.add(project)
         db.commit()
 

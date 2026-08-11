@@ -9,6 +9,7 @@ from app.agents.schemas import VALIDATION_SCHEMA
 from app.agents.state import PipelineState
 from app.agents.tracing import trace_agent
 from app.models.agent_run import AuditLog, ValidationResult
+from app.models.project import Project
 from app.rag.retriever import retrieve_employee_history_evidence, retrieve_skill_evidence
 
 SYSTEM_PROMPT = (
@@ -112,6 +113,10 @@ def run(state: PipelineState) -> PipelineState:
                 "role_label": p["role_label"], "validation": p["verdict"], "confidence": p["confidence"],
                 "missing_requirements": p["missing"], "reason": reason,
             })
+
+        project = db.get(Project, project_id)
+        project.status = "COMPLETED"
+        db.add(project)
         db.commit()
 
         pass_count = sum(1 for v in validation_results if v["validation"] == "PASS")
