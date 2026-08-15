@@ -9,6 +9,20 @@ from app.models.employee import (
 )
 from app.models.project import Project, ProjectActivity, ProjectAssignment
 from app.models.agent_run import AgentRun, ValidationResult, AuditLog
+from app.models.execution import (
+    ProjectMilestone,
+    ProjectTask,
+    TaskDependency,
+    TaskAssignment,
+    TaskProgressUpdate,
+    TaskStatusHistory,
+    ResourceCalendar,
+    ProjectRisk,
+    ProjectEvent,
+    ProjectSchedule,
+    ManagerApproval,
+    TaskComment,
+)
 
 __all__ = [
     "User",
@@ -24,4 +38,16 @@ __all__ = [
     "AgentRun",
     "ValidationResult",
     "AuditLog",
+    "ProjectMilestone",
+    "ProjectTask",
+    "TaskDependency",
+    "TaskAssignment",
+    "TaskProgressUpdate",
+    "TaskStatusHistory",
+    "ResourceCalendar",
+    "ProjectRisk",
+    "ProjectEvent",
+    "ProjectSchedule",
+    "ManagerApproval",
+    "TaskComment",
 ]

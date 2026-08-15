@@ -4,6 +4,13 @@ from typing import Any
 from pydantic import BaseModel
 
 
+class ProjectCreate(BaseModel):
+    name: str
+    description: str = ""
+    start_date: dt.date | None = None
+    end_date: dt.date | None = None
+
+
 class ProjectOut(BaseModel):
     id: int
     name: str

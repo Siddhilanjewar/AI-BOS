@@ -22,6 +22,8 @@ class Employee(Base):
     project_history: Mapped[list["EmployeeProjectHistory"]] = relationship(back_populates="employee", cascade="all, delete-orphan")
     performance_reviews: Mapped[list["EmployeePerformance"]] = relationship(back_populates="employee", cascade="all, delete-orphan")
     availability_records: Mapped[list["EmployeeAvailability"]] = relationship(back_populates="employee", cascade="all, delete-orphan")
+    task_assignments: Mapped[list["TaskAssignment"]] = relationship(back_populates="employee", cascade="all, delete-orphan")
+    resource_calendar_entries: Mapped[list["ResourceCalendar"]] = relationship(back_populates="employee", cascade="all, delete-orphan")
 
 
 class EmployeeSkill(Base):
@@ -32,6 +34,8 @@ class EmployeeSkill(Base):
     skill_name: Mapped[str] = mapped_column(String(150), nullable=False)
     proficiency: Mapped[str] = mapped_column(String(30), default="INTERMEDIATE")  # BEGINNER|INTERMEDIATE|ADVANCED|EXPERT
     years_experience: Mapped[float] = mapped_column(Float, default=0.0)
+    last_used_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    project_count: Mapped[int] = mapped_column(Integer, default=0)
 
     employee: Mapped["Employee"] = relationship(back_populates="skills")
 

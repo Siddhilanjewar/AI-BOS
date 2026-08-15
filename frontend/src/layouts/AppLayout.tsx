@@ -41,6 +41,26 @@ const NAV_SECTIONS: { title: string; items: { to: string; label: string }[] }[] 
       { to: "/assistant", label: "AI Assistant" },
     ],
   },
+  {
+    title: "Project Planning",
+    items: [
+      { to: "/planning/setup", label: "Project Setup" },
+      { to: "/planning/wbs", label: "WBS & Tasks" },
+      { to: "/planning/dependencies", label: "Dependency Graph" },
+      { to: "/planning/schedule", label: "Schedule & Critical Path" },
+    ],
+  },
+  {
+    title: "Execution & Control",
+    items: [
+      { to: "/execution/board", label: "Task Board" },
+      { to: "/execution/resources", label: "Resource Allocation" },
+      { to: "/execution/health", label: "Health & Risks" },
+      { to: "/execution/approvals", label: "Manager Approvals" },
+      { to: "/execution/monitoring", label: "Execution Monitoring" },
+      { to: "/execution/what-if", label: "What-If Simulation" },
+    ],
+  },
 ];
 
 export default function AppLayout() {

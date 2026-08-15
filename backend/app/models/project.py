@@ -23,6 +23,12 @@ class Project(Base):
 
     activities: Mapped[list["ProjectActivity"]] = relationship(back_populates="project", cascade="all, delete-orphan")
     assignments: Mapped[list["ProjectAssignment"]] = relationship(back_populates="project", cascade="all, delete-orphan")
+    milestones: Mapped[list["ProjectMilestone"]] = relationship(back_populates="project", cascade="all, delete-orphan")
+    tasks: Mapped[list["ProjectTask"]] = relationship(back_populates="project", cascade="all, delete-orphan")
+    risks: Mapped[list["ProjectRisk"]] = relationship(back_populates="project", cascade="all, delete-orphan")
+    events: Mapped[list["ProjectEvent"]] = relationship(back_populates="project", cascade="all, delete-orphan")
+    schedules: Mapped[list["ProjectSchedule"]] = relationship(back_populates="project", cascade="all, delete-orphan")
+    approvals: Mapped[list["ManagerApproval"]] = relationship(back_populates="project", cascade="all, delete-orphan")
 
 
 class ProjectActivity(Base):

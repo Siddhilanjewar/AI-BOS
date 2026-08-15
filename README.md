@@ -10,6 +10,18 @@ This is not a CRUD app and not a chatbot demo: every agent queries real data (My
 and every LLM call is grounded in facts pulled from the database or retrieved via RAG — the model
 is never asked to invent a skill, a score, or a verdict.
 
+The system now has two coexisting halves:
+
+1. **The original AI-matching pipeline** (below): upload a proposal PDF, 11 LangGraph agents
+   analyze it against the employee database and produce a validated RACI matrix for
+   activity-level assignments (`Project → Activity → Employee → RACI`).
+2. **A dynamic project-execution system** (see [Dynamic Project Execution System](#dynamic-project-execution-system)):
+   a full task-based planning/scheduling/execution engine
+   (`Project → Requirements → WBS → Milestones → Tasks → Dependencies → Schedule → Critical Path →
+   Resource Optimization → RACI → Execution → Risk → Replanning → Manager Approval → What-If
+   Simulation`), built additively alongside the original system -- nothing in #1 was removed,
+   renamed, or changed to make room for it.
+
 ## Architecture
 
 ```
@@ -65,6 +77,47 @@ by `backend/app/scoring/constraints.py`, and tie-breaking by `backend/app/scorin
 structured requirements from free text, writing evidence sentences for semantic skill matches,
 summarizing relevant-experience/performance reasoning, explaining a ranking that was already
 computed, and phrasing (never determining) a validation verdict.
+
+## Dynamic Project Execution System
+
+A second, additive system for task-based project planning and execution -- built in 16 phases on
+top of the same database, auth, and scoring engine as the original pipeline, but as **plain Python
+services**, not new LangGraph agents (a deliberate architecture decision: deterministic
+math/scheduling/optimization doesn't need an agent framework around it; the LLM is only reached for
+where it's genuinely needed, like proposing a candidate WBS from free-text requirements).
+
+```
+Project ──▶ WBS (Milestones + Tasks + Dependencies) ──▶ Schedule (forward-pass CPM)
+    ──▶ Critical Path (slack/late-date backward pass) ──▶ Resource Optimization
+    (skill/experience/availability/workload-aware greedy assignment) ──▶ RACI (per task)
+    ──▶ Execution Tracking (progress, variance, predicted completion)
+    ──▶ Risk Detection (8 deterministic rules) ──▶ Dynamic Replanning (recompute + diff
+    against slack, not raw movement) ──▶ Manager Approval (the only path allowed to touch a
+    CONFIRMED assignment) ──▶ What-If Simulation (hypothetical scenarios, never persisted)
+```
+
+Every stage is pure, deterministic Python -- no LLM anywhere in the scheduling, optimization, risk,
+replanning, approval, or what-if code. `backend/app/services/` holds one module per capability
+(`scheduler.py`, `critical_path.py`, `resource_optimizer.py`, `raci_engine.py`,
+`execution_tracking.py`, `risk_detection.py`, `replanning.py`, `manager_approval.py`,
+`whatif.py`, `wbs_generator.py`), each with a thin FastAPI router in `backend/app/api/` and full
+test coverage. A companion RAG-evaluation module (`backend/app/rag/evaluation.py`) adds
+Precision@K/Recall@K/Mean-Reciprocal-Rank utilities for the skill-retrieval half of the original
+system's RAG pipeline.
+
+10 new frontend pages under **Project Planning** and **Execution & Control** in the sidebar make
+the whole chain usable from a browser -- see the [Page Tour](#page-tour) below.
+
+**Try the whole chain in one run**: `python backend/scripts/demo_end_to_end.py` builds a small demo
+project (3 milestones, 6 tasks, a two-chain dependency graph), schedules it, optimizes and confirms
+assignments, generates RACI, records a real (late) progress update, detects risk, replans, decides
+whatever manager approval that produces, runs a what-if scenario, and evaluates RAG retrieval quality
+-- narrating every step, then cleaning up everything it created. Needs `DATABASE_URL` pointed at a
+running database (real MySQL, or a local SQLite file both work identically for this).
+
+For the full phase-by-phase build history, architecture decisions, and every bug caught along the
+way, see `PROJECT_EXECUTION_UPGRADE_STATUS.md` at the repo root -- it's the durable internal record
+this system was built from, phase by phase, each one tested before the next started.
 
 ## Technology
 
@@ -150,12 +203,21 @@ cd backend
 pytest
 ```
 
-29 tests covering: the deterministic scoring/constraints/tie-breaking engines, the RAG
-pipeline (real PDF chunking/embedding/retrieval), a full 11-agent LangGraph pipeline run
-end-to-end against seeded data with a mocked LLM (verifies the deliberately-overloaded seed
-employee is correctly excluded from every recommendation), and the REST API (auth, employees,
-dashboard). Tests run against a scratch SQLite database and a scratch Chroma directory — they
-never touch your real MySQL data or vector store.
+273 tests across 38 files covering: the deterministic scoring/constraints/tie-breaking engines,
+the RAG pipeline (real PDF chunking/embedding/retrieval, plus Precision@K/Recall@K/MRR evaluation),
+a full 11-agent LangGraph pipeline run end-to-end against seeded data with a mocked LLM (verifies
+the deliberately-overloaded seed employee is correctly excluded from every recommendation), the
+entire dynamic project-execution system (scheduling, critical path, resource optimization, RACI,
+execution tracking, risk detection, replanning, manager approval, what-if simulation), and the
+REST API for both systems (auth, employees, dashboard, projects, tasks, and every endpoint above).
+Tests run against a scratch SQLite database and a scratch Chroma directory — they never touch your
+real MySQL data or vector store.
+
+Beyond pytest, `backend/scripts/` has one real-server smoke script per execution-system phase
+(`smoke_phase12_replanning.py` onward) plus `demo_end_to_end.py` (see
+[Dynamic Project Execution System](#dynamic-project-execution-system)) — these hit a genuinely
+running backend (real MySQL or local SQLite) rather than the pytest fixture, and clean up every row
+they create.
 
 ```bash
 cd frontend
@@ -163,7 +225,16 @@ npx tsc -b       # type-check
 npm run build    # production build
 ```
 
-## Page Tour (15 pages)
+The frontend has no automated test runner installed yet (25 pages, verified manually / via
+browser-driven walkthroughs rather than Vitest/RTL) — `tsc -b` + `vite build` catch type and build
+errors, not behavioral regressions.
+
+## Page Tour
+
+25 pages total: 15 for the original AI-matching pipeline, 10 for the dynamic project-execution
+system.
+
+### Original AI-matching pipeline (15 pages)
 
 | Page | What it shows |
 |---|---|
@@ -183,21 +254,44 @@ npm run build    # production build
 | Audit History | Full audit trail: every agent decision, score, evidence, validation, timestamp |
 | AI Assistant | RAG + DB grounded Q&A (e.g. "why wasn't E102 selected as primary?") |
 
+### Dynamic project-execution system (10 pages)
+
+| Page | What it shows |
+|---|---|
+| Project Setup | Create a project without a proposal PDF; trigger WBS generation |
+| WBS & Tasks | Milestone/task CRUD, task detail drawer (comments, status history) |
+| Dependency Graph | Hand-rolled inline-SVG DAG of tasks, colored by critical-path membership; add/remove dependencies |
+| Schedule & Critical Path | Generate schedule/critical-path, hand-rolled Gantt bars, schedule version history |
+| Task Board | Kanban by status, click a card for assignments + comments |
+| Resource Allocation | Ranked candidates per task, run the global optimizer, per-employee resource calendar |
+| Health & Risks | Deterministic health rollup, the 8 risk-detection rules, detect on demand |
+| Manager Approvals | Approve/reject/modify system-proposed reallocations |
+| Execution Monitoring | Record real progress, predicted completion, trigger a replan |
+| What-If Simulation | Hypothetical scenario builder (duration/dependency/start-date changes) with a diff against the current schedule -- never touches the database |
+
 ## Repository Layout
 
 ```
 backend/app/
   agents/       11 LangGraph nodes + graph.py (orchestration) + llm.py (provider-agnostic client)
-  rag/          PDF loader, chunking, embeddings, Chroma vector store, retriever
-  scoring/      deterministic scoring engine, hard constraints, tie-breaking
-  models/       SQLAlchemy models
-  api/          FastAPI routers
+  rag/          PDF loader, chunking, embeddings, Chroma vector store, retriever, evaluation (P@K/R@K/MRR)
+  scoring/      deterministic scoring engine, hard constraints, tie-breaking, skill/experience/
+                performance/role-fit sub-scores (shared by both systems)
+  services/     dynamic project-execution system: scheduler, critical_path, resource_optimizer,
+                raci_engine, execution_tracking, risk_detection, replanning, manager_approval,
+                whatif, wbs_generator, resource_calendar, dependency_graph (18 modules total)
+  models/       SQLAlchemy models (execution.py holds the 12 task-based tables)
+  api/          FastAPI routers -- one per capability, 22 total
   db/           seed data + sample proposal PDF generator
-backend/tests/  29 pytest tests
+backend/tests/  273 pytest tests across 38 files
+backend/scripts/  per-phase real-server smoke tests + demo_end_to_end.py
 frontend/src/
-  pages/        the 15 pages above
+  pages/        the 25 pages above
+  components/   shared UI kit (StatusBadge, SectionCard, form primitives, ...)
+  hooks/        useProjectData (project-scoped fetch/poll)
   api/          axios client + shared types
   store/        auth + selected-project context
 sample_data/proposals/   generated sample proposal PDFs
+PROJECT_EXECUTION_UPGRADE_STATUS.md   phase-by-phase build history for the execution system
 docker-compose.yml
 ```

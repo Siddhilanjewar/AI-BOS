@@ -1,29 +1,4 @@
-import pytest
-from fastapi.testclient import TestClient
-
-from app.db.seed import seed_admin_user, seed_employees
 from app.db import seed_data
-
-
-@pytest.fixture()
-def client(db_session):
-    seed_employees(db_session)
-    seed_admin_user(db_session)
-
-    from app.main import app
-    with TestClient(app) as c:
-        yield c
-
-
-@pytest.fixture()
-def auth_headers(client):
-    resp = client.post("/api/auth/login", json={
-        "email": seed_data.DEFAULT_ADMIN_USER["email"],
-        "password": seed_data.DEFAULT_ADMIN_USER["password"],
-    })
-    assert resp.status_code == 200, resp.text
-    token = resp.json()["access_token"]
-    return {"Authorization": f"Bearer {token}"}
 
 
 def test_health_check_requires_no_auth(client):

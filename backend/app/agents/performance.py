@@ -5,29 +5,13 @@ from app.agents.schemas import PERFORMANCE_REASON_SCHEMA
 from app.agents.state import PipelineState
 from app.agents.tracing import trace_agent
 from app.models.employee import Employee
+from app.scoring.performance_scoring import compute_performance_score
 
 SYSTEM_PROMPT = (
     "You are the Performance Agent. For each employee you are given their historical performance "
     "review scores and manager notes. Write a one-sentence evidence summary referencing ONLY the "
     "scores and notes given -- do not invent achievements or numbers not present."
 )
-
-
-def _compute_performance(employee: Employee) -> dict:
-    reviews = employee.performance_reviews
-    if not reviews:
-        return {"performance_score": 50.0, "reviews_considered": []}
-
-    weighted = [r.quality_score * 0.4 + r.delivery_score * 0.3 + r.manager_eval_score * 0.3 for r in reviews]
-    score = round(sum(weighted) / len(weighted), 2)
-    return {
-        "performance_score": score,
-        "reviews_considered": [
-            {"review_period": r.review_period, "quality_score": r.quality_score, "delivery_score": r.delivery_score,
-             "manager_eval_score": r.manager_eval_score, "notes": r.notes}
-            for r in reviews
-        ],
-    }
 
 
 def run(state: PipelineState) -> PipelineState:
@@ -38,7 +22,7 @@ def run(state: PipelineState) -> PipelineState:
     with trace_agent(db, project_id, "Performance Agent", {}) as result:
         per_employee = {}
         for emp in employees:
-            data = _compute_performance(emp)
+            data = compute_performance_score(emp)
             data["employee_id"] = emp.id
             per_employee[emp.id] = data
 

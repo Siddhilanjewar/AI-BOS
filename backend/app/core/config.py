@@ -35,6 +35,40 @@ class Settings(BaseSettings):
     MANDATORY_SKILL_MIN_PCT: float = 15.0
     MAX_RESPONSIBLE_ACTIVITIES_PER_EMPLOYEE: int = 2
 
+    # Skill recency scoring (Phase 8): how much a skill's quality score is
+    # discounted based on how long ago the employee last used it.
+    SKILL_RECENCY_SCORE_WITHIN_1_YEAR: float = 100.0
+    SKILL_RECENCY_SCORE_1_TO_2_YEARS: float = 75.0
+    SKILL_RECENCY_SCORE_2_TO_3_YEARS: float = 50.0
+    SKILL_RECENCY_SCORE_BEYOND_3_YEARS: float = 25.0
+    SKILL_RECENCY_UNKNOWN_SCORE: float = 50.0  # last_used_date not recorded -- neutral, not penalized or rewarded
+    SKILL_PROJECT_COUNT_FULL_SCORE_THRESHOLD: int = 3
+
+    # Execution tracking (Phase 10): a task whose actual progress trails its
+    # schedule-derived expected progress by at least this many percentage
+    # points (variance = actual - expected, so this is negative) is flagged
+    # AT_RISK rather than left as plain IN_PROGRESS.
+    PROGRESS_AT_RISK_VARIANCE_THRESHOLD: float = -15.0
+
+    # Risk detection (Phase 11): how many working days ahead to look when
+    # flagging a task as an imminent skill-gap/unassigned-resource risk.
+    RISK_LOOKAHEAD_DAYS: int = 7
+
+    # Dynamic replanning (Phase 12): minimum final_score advantage an
+    # alternative candidate must have over a still-eligible CONFIRMED primary
+    # before a reallocation is worth proposing to a manager at all (an
+    # already-ineligible primary is always proposed regardless of this gap).
+    REALLOCATION_MIN_SCORE_GAIN: float = 10.0
+
+    # RAG evaluation (Phase 16): default cutoffs for Precision@K/Recall@K
+    # when the API caller doesn't specify their own.
+    RAG_EVAL_DEFAULT_K_VALUES: str = "1,3,5"
+
+    WORK_HOURS_PER_DAY: float = 8.0
+    WORKING_DAYS_PER_WEEK: int = 5
+    RESOURCE_CALENDAR_DEFAULT_HORIZON_DAYS: int = 90
+    RESOURCE_CALENDAR_MAX_RANGE_DAYS: int = 366
+
     STORAGE_DIR: str = "./storage/proposals"
 
     CORS_ORIGINS: str = "http://localhost:5173,http://localhost:3000"

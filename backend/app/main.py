@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import assistant, audit, auth, dashboard, employees, projects
+from app.api import assistant, audit, auth, critical_path, dashboard, employees, execution, manager_approvals, milestones, projects, raci, rag_eval, replanning, resource_calendar, resource_optimizer, risk, schedule, tasks, wbs, whatif
 from app.core.config import get_settings
 from app.db.session import SessionLocal
 
@@ -52,6 +52,20 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(employees.router)
 app.include_router(projects.router)
+app.include_router(milestones.router)
+app.include_router(tasks.router)
+app.include_router(wbs.router)
+app.include_router(schedule.router)
+app.include_router(critical_path.router)
+app.include_router(resource_calendar.router)
+app.include_router(resource_optimizer.router)
+app.include_router(raci.router)
+app.include_router(execution.router)
+app.include_router(risk.router)
+app.include_router(replanning.router)
+app.include_router(manager_approvals.router)
+app.include_router(whatif.router)
+app.include_router(rag_eval.router)
 app.include_router(dashboard.router)
 app.include_router(audit.router)
 app.include_router(assistant.router)

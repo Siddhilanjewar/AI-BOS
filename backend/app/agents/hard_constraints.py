@@ -5,34 +5,12 @@ simple deterministic derivations, not LLM judgments), and applies the hard
 eligibility gate. Nothing downstream can override a NOT_ELIGIBLE verdict."""
 from dataclasses import asdict
 
-from app.agents.matching_utils import match_skills
 from app.agents.state import PipelineState
 from app.agents.tracing import trace_agent
 from app.models.employee import Employee
 from app.scoring.constraints import check_hard_constraints
+from app.scoring.role_fit_scoring import compute_certification_score, compute_role_fit_score
 from app.scoring.schemas import CandidateSubScores
-
-
-def _role_fit_score(employee_role: str, required_roles: list[str]) -> float:
-    if not required_roles:
-        return 50.0
-    m = match_skills([employee_role], required_roles)
-    # match_skills is directional (required -> employee); run the reverse direction here
-    # since we want "does any required role match this employee's role".
-    m2 = match_skills(required_roles, [employee_role])
-    return max(m["match_pct"], m2["match_pct"])
-
-
-def _certification_score(employee: Employee, required_skills: list[str], technologies: list[str]) -> float:
-    cert_names = [c.name for c in employee.certifications]
-    if not cert_names:
-        return 0.0
-    target = list(dict.fromkeys(required_skills + technologies))
-    if not target:
-        return 0.0
-    m = match_skills(target, cert_names)
-    relevant_count = len(m["exact_matches"]) + len(m["semantic_matches"])
-    return float(min(100, relevant_count * 40))
 
 
 def run(state: PipelineState) -> PipelineState:
@@ -57,8 +35,8 @@ def run(state: PipelineState) -> PipelineState:
             workload = state["workload_results"][eid]
             perf = state["performance_results"][eid]
 
-            role_fit = _role_fit_score(emp.role, required_roles)
-            cert_score = _certification_score(emp, required_skills, technologies)
+            role_fit = compute_role_fit_score(emp.role, required_roles)
+            cert_score = compute_certification_score(emp, required_skills, technologies)
 
             mandatory_ok = (
                 skill["skill_match_score"] >= 15.0  # settings.MANDATORY_SKILL_MIN_PCT, inlined to avoid extra import cycle

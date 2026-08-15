@@ -1,20 +1,35 @@
-import type { ReactNode } from "react";
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 
 const STATUS_COLORS: Record<string, string> = {
   PASS: "bg-emerald-100 text-emerald-700",
   COMPLETED: "bg-emerald-100 text-emerald-700",
+  COMPLETED_EARLY: "bg-emerald-100 text-emerald-700",
   AVAILABLE: "bg-emerald-100 text-emerald-700",
   NORMAL: "bg-emerald-100 text-emerald-700",
   ACTIVE: "bg-emerald-100 text-emerald-700",
+  ON_TRACK: "bg-emerald-100 text-emerald-700",
+  CONFIRMED: "bg-emerald-100 text-emerald-700",
+  RESOLVED: "bg-emerald-100 text-emerald-700",
   RUNNING: "bg-blue-100 text-blue-700",
   ANALYZING: "bg-blue-100 text-blue-700",
+  READY: "bg-blue-100 text-blue-700",
+  IN_PROGRESS: "bg-blue-100 text-blue-700",
+  ACKNOWLEDGED: "bg-blue-100 text-blue-700",
+  MITIGATED: "bg-blue-100 text-blue-700",
+  MEDIUM: "bg-blue-100 text-blue-700",
   PENDING: "bg-slate-100 text-slate-600",
   PROPOSED: "bg-slate-100 text-slate-600",
   UPLOADED: "bg-slate-100 text-slate-600",
+  NOT_STARTED: "bg-slate-100 text-slate-600",
+  CANCELLED: "bg-slate-100 text-slate-600",
+  LOW: "bg-slate-100 text-slate-600",
   PARTIALLY_AVAILABLE: "bg-amber-100 text-amber-700",
   HIGH: "bg-amber-100 text-amber-700",
   INSUFFICIENT_EVIDENCE: "bg-amber-100 text-amber-700",
   ON_LEAVE: "bg-amber-100 text-amber-700",
+  AT_RISK: "bg-amber-100 text-amber-700",
+  OPEN: "bg-amber-100 text-amber-700",
+  MODIFIED: "bg-amber-100 text-amber-700",
   FAIL: "bg-rose-100 text-rose-700",
   FAILED: "bg-rose-100 text-rose-700",
   OVERLOADED: "bg-rose-100 text-rose-700",
@@ -22,6 +37,10 @@ const STATUS_COLORS: Record<string, string> = {
   CONFLICT: "bg-rose-100 text-rose-700",
   INACTIVE: "bg-rose-100 text-rose-700",
   NOT_ELIGIBLE: "bg-rose-100 text-rose-700",
+  BLOCKED: "bg-rose-100 text-rose-700",
+  DELAYED: "bg-rose-100 text-rose-700",
+  CRITICAL: "bg-rose-100 text-rose-700",
+  REJECTED: "bg-rose-100 text-rose-700",
 };
 
 export function StatusBadge({ status }: { status: string }) {
@@ -103,6 +122,47 @@ export function ConfidenceBar({ value }: { value: number | null | undefined }) {
       </div>
       <span className="text-xs text-[var(--color-text-muted)]">{v.toFixed(0)}%</span>
     </div>
+  );
+}
+
+export function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-xs font-medium text-[var(--color-text-muted)]">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+const inputClass = "rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm";
+
+export function TextInput(props: InputHTMLAttributes<HTMLInputElement>) {
+  return <input {...props} className={`${inputClass} ${props.className ?? ""}`} />;
+}
+
+export function SelectInput(props: SelectHTMLAttributes<HTMLSelectElement>) {
+  return <select {...props} className={`${inputClass} ${props.className ?? ""}`} />;
+}
+
+export function TextArea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea {...props} className={`${inputClass} ${props.className ?? ""}`} />;
+}
+
+export function PrimaryButton({ className, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      {...props}
+      className={`rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50 ${className ?? ""}`}
+    />
+  );
+}
+
+export function SecondaryButton({ className, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      {...props}
+      className={`rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-xs font-medium hover:bg-slate-50 disabled:opacity-50 ${className ?? ""}`}
+    />
   );
 }
 

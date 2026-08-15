@@ -11,7 +11,7 @@ from app.models.agent_run import AgentRun, ValidationResult
 from app.models.employee import Employee
 from app.models.project import Project, ProjectActivity, ProjectAssignment
 from app.models.user import User
-from app.schemas.project import AgentRunOut, ProjectOut, ProjectUploadResponse
+from app.schemas.project import AgentRunOut, ProjectCreate, ProjectOut, ProjectUploadResponse
 from app.services.pipeline_runner import run_pipeline_for_project
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
@@ -22,6 +22,27 @@ settings = get_settings()
 def list_projects(db: Session = Depends(get_db), _user: User = Depends(get_current_user)):
     projects = db.query(Project).order_by(Project.created_at.desc()).all()
     return [ProjectOut.model_validate(p) for p in projects]
+
+
+@router.post("", response_model=ProjectOut)
+def create_project(
+    payload: ProjectCreate,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Plain project creation for the task-based execution flow (Phases 1-14),
+    which needs no proposal PDF -- WBS can be built manually or generated from
+    extracted_requirements_json set some other way. Distinct from /upload,
+    which drives the OLD activity-based pipeline end to end."""
+    project = Project(
+        name=payload.name, description=payload.description,
+        start_date=payload.start_date, end_date=payload.end_date,
+        created_by=user.email,
+    )
+    db.add(project)
+    db.commit()
+    db.refresh(project)
+    return ProjectOut.model_validate(project)
 
 
 @router.post("/upload", response_model=ProjectUploadResponse)
